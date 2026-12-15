@@ -2706,6 +2706,8 @@ async function startIbScan(file) {
     ibScan.msg = "결과지 글자를 읽는 중…";
     ibScan.pct = 12;
     paintIbScan();
+    /* 확인용 스위치: ?noocr=1 이면 사진 인식 없이 직접 입력 안내 (앱 안과 같은 상태) */
+    if (/(?:^|[?&])noocr=1/.test(location.search)) throw new Error("offline");
     const prepped = await preprocessForOcr(ibImg);
     const text = await Promise.race([
       OCR.recognize(prepped, p => {
