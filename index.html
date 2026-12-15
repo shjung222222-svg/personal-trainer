@@ -1429,6 +1429,20 @@ function ibRx(n) {
 const roundW = w => w >= 20 ? Math.round(w / 2.5) * 2.5 : Math.round(w);
 const weightOf = (ex, place) => place === "gym" ? (ex.wg || 0) : (ex.wh !== undefined ? ex.wh : (ex.wg || 0));
 const repsNum = s => { const m = String(s).match(/\d+/); return m ? parseInt(m[0], 10) : 10; };
+function repInfo(txt) {
+  const m = String(txt).match(/^(.*?)(\d+)(?:\s*[~\-]\s*(\d+))?\s*(회|초|분|보)(.*)$/);
+  if (!m) return null;
+  return { pre: m[1] || "", lo: +m[2], hi: m[3] ? +m[3] : +m[2], unit: m[4], post: m[5] || "" };
+}
+function repText(it) {
+  const o = store.get(K("rep." + it.id), null);
+  if (isFinite(o) && o > 0) {
+    const ri = repInfo(it.ex.rp || "");
+    if (ri) return ri.pre + o + ri.unit + ri.post;
+    return o + "회";
+  }
+  return it.reps;
+}
 const fmtW = n => { const v = Number(n) || 0; return v % 1 === 0 ? String(v) : String(Math.round(v * 10) / 10); };
 function snapTo(v, step) {
   const n = Number(v);
@@ -1504,9 +1518,10 @@ function buildPlan(p, mode) {
     sets = Math.max(2, Math.min(5, sets));
     items.push({
       id: r.id, ex: r.ex, sets, reps: r.ex.rp || sch.reps, rest: sch.rest,
-      load, swappedFrom: r.from ? EX[r.from].n : null
+      load, reps0: r.ex.rp || sch.reps, swappedFrom: r.from ? EX[r.from].n : null
     });
   });
+  items.forEach(it => { it.reps = repText(it); });
   const totalSets = items.reduce((a, b) => a + b.sets, 0);
   const minutes = isMini ? 5 : Math.round(totalSets * (sch.rest + 42) / 60 + 8);
   return { focus, isMini, title: plan.title, head: plan.head, items, swaps, totalSets, minutes, rests: sch.rest, wMul: sch.wMul, bMul };
@@ -1916,7 +1931,24 @@ function weightEdit(i) {
       <button class="we-cc" type="button" data-act="wclose" data-i="${i}">취소</button>
     </div>
     <div class="we-jump">${jumps.map(d => `<button type="button" data-act="wjump" data-i="${i}" data-d="${d}">${d > 0 ? "+" : "−"}${fmtW(Math.abs(d))}</button>`).join("")}</div>
+    ${repStepperHTML(i)}
     <div class="we-hint">${Kd.grid}</div>
+  </div>`;
+}
+
+/* 횟수 스테퍼 — 무게 조정 패널 안에서 목표 반복을 1회씩 올리고 내립니다 */
+function repStepperHTML(i) {
+  const it = PLAN.items[i];
+  const ri = repInfo(it.reps);
+  if (!ri || ri.unit !== "회") return "";
+  const n = repsNum(it.reps);
+  const base = it.reps0 || (it.ex.rp || "");
+  return `<div class="we-row" style="margin-top:7px">
+    <span class="we-k">목표 횟수</span>
+    <button class="wbtn" type="button" data-act="repstep" data-i="${i}" data-d="-1" aria-label="목표 횟수 줄이기">−</button>
+    <b style="flex:1;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:19px;font-weight:600">${n}<span style="font-size:10px;font-family:'Pretendard',sans-serif;font-weight:700;color:var(--muted);margin-left:1px">회</span></b>
+    <button class="wbtn" type="button" data-act="repstep" data-i="${i}" data-d="1" aria-label="목표 횟수 늘리기">+</button>
+    ${base ? `<span class="we-hint" style="margin:0 0 0 6px;white-space:nowrap">처방 ${base}</span>` : ""}
   </div>`;
 }
 
@@ -2851,6 +2883,17 @@ function adjustWeight(i, d, keepOpen) {
   if (!(next > 0)) next = 0;
   applyWeight(i, next, keepOpen);
 }
+function adjustReps(i, d) {
+  const it = PLAN.items[i];
+  if (!it) return;
+  const cur = repsNum(it.reps);
+  const next = Math.max(3, Math.min(60, cur + (Number(d) || 0)));
+  if (next === cur) return;
+  store.set(K("rep." + it.id), next);
+  it.reps = repText(it);
+  paintExercise(i);
+  say(`${it.ex.n} 목표를 ${it.reps}로 바꿨어요. 세트 기록과 볼륨 계산에 바로 반영됩니다.`, "🔁");
+}
 function saveWeightInput(i) {
   const el = document.querySelector(`input[data-winp="${i}"]`);
   if (!el) return;
@@ -3058,6 +3101,7 @@ document.addEventListener("click", e => {
   if (act === "wjump") { adjustWeight(i, Number(t.dataset.d) || 0, true); return; }
   if (act === "wedit") { toggleWeightEdit(i); return; }
   if (act === "wsave") { saveWeightInput(i); return; }
+  if (act === "repstep") { adjustReps(i, Number(t.dataset.d) || 0); return; }
   if (act === "wclose") { openW = null; paintExercise(i); return; }
   if (act === "scanopen") { scan = { open: true, stage: "idle", img: null, pick: -1 }; renderApp(true); return; }
   if (act === "scanclose") { scan.open = false; scan.stage = "idle"; renderApp(true); return; }
