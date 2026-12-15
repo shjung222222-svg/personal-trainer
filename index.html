@@ -1948,7 +1948,11 @@ function finishArea(rec) {
 }
 function feedbackHTML(rec) {
   const s = stats(), t = TONE[TONEC];
-  const msg = tk(rec.mode === "mini" ? t.done.mini : t.done.full);
+  const msg = rec.partial
+    ? (rec.mode === "mini"
+        ? tk(t.done.mini)
+        : "오늘은 여기까지 해도 충분해요. 한 세트라도 기록이 남았으니 오늘을 0으로 만들지 않았어요. 다음에 이어서 하면 됩니다.")
+    : tk(rec.mode === "mini" ? t.done.mini : t.done.full);
   const stretch = {
     full: "운동 뒤 5분: 종아리·햄스트링 스트레칭, 고관절 90/90 자세 좌우 30초.",
     upper: "가슴 앞쪽 문틀 스트레칭 30초, 등 위쪽 폼롤러 2분.",
@@ -1968,7 +1972,7 @@ function feedbackHTML(rec) {
   const nextTitle = PLANS[nextFocus].title, nextHead = PLANS[nextFocus].head;
   return `<div class="done-card">
     <div class="dc-k">오늘 세션 완료 · ${esc(TN)}</div>
-    <h3>${rec.mode === "mini" ? "5분도 운동입니다" : "수고했어요"}</h3>
+    <h3>${rec.mode === "mini" ? "5분도 운동입니다" : rec.partial ? "오늘은 여기까지" : "수고했어요"}</h3>
     <div class="dc-stats">
       <div><b>${s.streak}</b><span>연속 출석</span></div>
       <div><b>${rec.sets}</b><span>완료 세트</span></div>
@@ -2936,10 +2940,10 @@ function finishToday() {
   if (d < t) {
     const left = t - d;
     const stick = TONEC === "tiger"
-      ? `${left}세트 남았습니다. 지금 포기하면 오늘 한 게 반쪽이에요.`
+      ? "지금 포기하면 오늘 한 게 반쪽이에요."
       : TONEC === "carrot"
-        ? `${left}세트만 더 하면 오늘 완주예요. 힘드시면 지금까지로 기록해도 괜찮아요.`
-        : `${left}세트 남았어요. 마저 하면 오늘 볼륨이 다 채워집니다.`;
+        ? "몇 세트만 더 하면 오늘 완주예요. 힘드시면 지금까지로 기록해도 괜찮아요."
+        : "마저 하면 오늘 볼륨이 다 채워집니다.";
     if (box) box.innerHTML = `<div class="warnbox"><p>아직 ${left}세트 남았어요. ${stick}</p>
       <div class="warnrow"><button class="pri" type="button" data-act="keepgoing">남은 세트 마저 하기</button>
       <button type="button" data-act="recordnow">지금까지로 기록</button></div></div>`;
