@@ -376,7 +376,7 @@ ul{margin:0;padding:0;list-style:none}
 
 .ib-read{display:grid;grid-template-columns:104px minmax(0,1fr);gap:11px;animation:tabIn .3s both}
 .ib-shot{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--sunken);height:100%;min-height:132px}
-.ib-shot img{width:100%;height:100%;object-fit:cover;display:block;min-height:132px}
+.ib-shot img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block;min-height:132px}
 .ib-shot .zoom{
   position:absolute;right:6px;top:6px;font-size:9.5px;font-weight:800;color:var(--ink);
   background:rgba(6,10,16,.72);backdrop-filter:blur(6px);border-radius:7px;padding:3px 6px;
@@ -428,9 +428,10 @@ ul{margin:0;padding:0;list-style:none}
 .ib-delta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .ib-delta div{background:rgba(0,0,0,.16);border-radius:10px;padding:7px 9px;min-width:0}
 .ib-delta .dk{font-size:9.5px;font-weight:800;color:var(--muted);letter-spacing:.02em;display:block;margin-bottom:2px}
-.ib-delta .dv{font-size:12px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:baseline;gap:3px;flex-wrap:wrap}
+.ib-delta .dv{font-size:12px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:baseline;gap:4px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.ib-delta .dv .ar{font-style:normal;font-size:9px;color:var(--muted);font-weight:800}
 .ib-delta .dv s{color:var(--muted);font-weight:700;font-size:11px;text-decoration-color:var(--muted)}
-.ib-delta .dv b{color:var(--acc);font-family:"Barlow Condensed",sans-serif;font-size:15px;letter-spacing:0}
+.ib-delta .dv b{color:var(--acc);font-family:"Barlow Condensed",sans-serif;font-size:15px;letter-spacing:0;flex:0 0 auto}
 .ib-delta .dv b.down{color:var(--coral)}
 .ib-delta .dv i{font-style:normal;font-size:10px;color:var(--muted);font-weight:700}
 
@@ -2090,7 +2091,7 @@ function ibDoneHTML() {
   const bl = ibDone.before.loads, al = ibDone.afterLoads;
   const avg = arr => { const v = arr.filter(x => x > 0); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : 0; };
   const cell = (k, fromTxt, toTxt, unit) =>
-    `<div><span class="dk">${k}</span><span class="dv"><s>${fromTxt}</s><b>${toTxt}</b><i>${unit}</i></span></div>`;
+    `<div><span class="dk">${k}</span><span class="dv"><s>${fromTxt}</s><em class="ar">→</em><b>${toTxt}</b><i>${unit}</i></span></div>`;
   const wB = ibDone.before.ib.w, wA = IB.w;
   const cells = [
     cell("체중", nm1(wB), nm1(wA), "kg"),
@@ -2454,7 +2455,7 @@ function viewCoach() {
         <div class="nm"><b>${esc(TN)}</b><span>1:1 전담 트레이너 · ${s.streak > 1 ? s.streak + "일째 함께하는 중" : s.total ? "오늘도 이어서" : "오늘 첫 세션"}</span></div>
         <button class="chip" type="button" data-act="tnopen">이름 바꾸기</button>
       </div>
-      <div class="name-chip">${TN_PRESETS.slice(0, 6).map(p => `<button type="button" data-act="tnpick" data-v="${esc(p)}" class="${p === TN ? "on" : ""}">${esc(p)}</button>`).join("")}</div>
+      <div class="name-chip">${TN_PRESETS.map(p => `<button type="button" data-act="tnpick" data-v="${esc(p)}" class="${p === TN ? "on" : ""}">${esc(p)}</button>`).join("")}</div>
     </section>
     <section class="card tight">
       <div class="sec" style="margin-bottom:9px"><div><span class="sec-k">말투</span><h2 style="font-size:15px">코치 스타일</h2></div><span class="pill">${TONE_SHORT[TONEC]}</span></div>
